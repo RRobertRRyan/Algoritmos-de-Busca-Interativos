@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ordenação Interativos — The Sort Engine</title>
+  <link rel="stylesheet" href="/styles/theme.css">
+  <link rel="stylesheet" href="/styles/layout.css">
+  <link rel="stylesheet" href="/styles/search.css">
+</head>
+<body>
+
+<!-- LOADING -->
+<div id="loading-overlay" class="loading-overlay">
+  <div class="loading-spinner"></div>
+  <div class="loading-text">Buscando dados do Banco Mundial…</div>
+</div>
+
+<!-- ── NAV ── -->
+<nav>
+  <div class="nav-brand">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/UN_emblem_blue.svg/120px-UN_emblem_blue.svg.png"
+         alt="ONU" class="nav-logo-img" onerror="this.style.display='none'">
+    <span class="nav-title">Ordenação <span>Interativos</span></span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showMainView()">Visualizar</a></li>
+    <li><a href="#" onclick="runCompare()">Comparar</a></li>
+    <li><a href="#" onclick="showSearchView()">Buscar</a></li>
+    <li><a href="#about">Aprender</a></li>
+  </ul>
+</nav>
+
+<!-- ── HERO ── -->
+<header class="hero">
+  <div class="hero-text">
+    <div class="hero-badge">Visualizador de Algoritmos</div>
+    <h1>The <em>Sort</em> Engine</h1>
+    <p>
+      Escolha uma API, selecione um campo numérico e assista a cada
+      <em style="color:var(--accent-gold)">comparação</em> e cada
+      <em style="color:var(--accent-red)">troca</em> ganharem vida.
+      Compare a teoria O(n²) vs O(n log n) com dados reais do
+      <strong style="color:var(--text-primary)">Banco Mundial</strong>.
+      Backend 100% em <strong style="color:var(--accent-green)">Python</strong>.
+    </p>
+  </div>
+  <div class="hero-onu">
+    <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/e/ee/UN_emblem_blue.svg/200px-UN_emblem_blue.svg.png"
+         alt="ONU" onerror="this.style.display='none'">
+    <span class="hero-onu-label">Dados da ONU<br>Banco Mundial</span>
+  </div>
+</header>
+
+<!-- ── TABS ── -->
+<div class="tabs">
+  <div class="tab active" id="tab-main"    onclick="showMainView()">Visualizar</div>
+  <div class="tab"        id="tab-compare" onclick="runCompare()">Comparar Todos</div>
+  <div class="tab"        id="tab-search"  onclick="showSearchView()">🔍 Buscar</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     MAIN VIEW
+══════════════════════════════════════════════════ -->
+<div id="main-view" style="display:block">
+<div class="app-container">
+
+  <!-- ── PAINEL ESQUERDO ── -->
+  <section class="main-panel">
+
+    <div class="controls-bar">
+      <div class="control-group">
+        <label class="control-label">API / Fonte</label>
+        <select id="field-select">
+          <option value="gdp">Banco Mundial — PIB (US$ bilhões)</option>
+          <option value="lifeExp">Banco Mundial — Expectativa de Vida</option>
+          <option value="population">Banco Mundial — População (milhões)</option>
+          <option value="gdpPerCapita">Banco Mundial — PIB per Capita (US$)</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="control-label">Algoritmo</label>
+        <select id="alg-select">
+          <option value="bubble">Bubble Sort</option>
+          <option value="selection" selected>Selection Sort</option>
+          <option value="insertion">Insertion Sort</option>
+          <option value="merge">Merge Sort</option>
+          <option value="quick">Quick Sort</option>
+          <option value="heap">Heap Sort</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="control-label">Tamanho da Amostra</label>
+        <select id="sample-select">
+          <option value="10">10 países</option>
+          <option value="16" selected>16 países</option>
+          <option value="25">25 países</option>
+          <option value="50">50 países</option>
+        </select>
+      </div>
+      <div class="control-group">
+        <label class="control-label">Tamanho rápido</label>
+        <div class="sample-btns">
+          <button class="btn-sample" data-n="10">10</button>
+          <button class="btn-sample active" data-n="16">16</button>
+          <button class="btn-sample" data-n="25">25</button>
+          <button class="btn-sample" data-n="50">50</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="viz-card">
+      <div class="viz-header">
+        <div class="viz-title" id="viz-title">Selection <span>Sort</span></div>
+        <div class="viz-stats">
+          <div class="stat"><span class="stat-value" id="stat-comparisons">0</span><span class="stat-label">Comparações</span></div>
+          <div class="stat"><span class="stat-value" id="stat-swaps">0</span><span class="stat-label">Trocas</span></div>
+          <div class="stat"><span class="stat-value" id="stat-elapsed">0.00s</span><span class="stat-label">Tempo</span></div>
+          <div class="stat"><span class="stat-value" id="stat-steps">0/0</span><span class="stat-label">Passos</span></div>
+        </div>
+      </div>
+
+      <div id="bar-container"></div>
+
+      <div class="narration" id="narration">Pronto para iniciar. Pressione Play ▶</div>
+      <div class="sorted-banner" id="sorted-banner">✓ Ordenação completa! Todos os elementos estão em ordem crescente.</div>
+
+      <div class="legend">
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bar-compare)"></span>Comparando</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bar-swap)"></span>Trocando</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bar-sorted)"></span>Ordenado</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bar-pivot)"></span>Pivô</span>
+        <span class="legend-item"><span class="legend-dot" style="background:var(--bar-heap)"></span>Heap</span>
+      </div>
+
+      <div class="playback">
+        <button class="btn btn-primary"   id="btn-play">▶ Play</button>
+        <button class="btn btn-secondary" id="btn-pause" disabled>⏸ Pause</button>
+        <button class="btn btn-secondary" id="btn-step">⇥ Step</button>
+        <button class="btn btn-danger"    id="btn-reset">↺ Reset</button>
+        <div class="speed-group">
+          <span class="speed-label">Velocidade</span>
+          <input type="range" id="speed-slider" min="20" max="1000" value="110" step="10">
+          <span class="speed-value" id="speed-val">110ms</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="data-table-wrap">
+      <div class="data-table-title">
+        <span>Países no dataset</span>
+        <span style="color:var(--accent-blue);font-family:var(--font-mono);font-size:0.65rem">dados via Python + Banco Mundial</span>
+      </div>
+      <div class="countries-grid" id="countries-list"></div>
+    </div>
+
+  </section>
+
+  <!-- ── PAINEL LATERAL ── -->
+  <aside class="side-panel">
+    <div>
+      <div class="side-section-title">Pseudo<span>código</span></div>
+      <div class="pseudo-block" id="pseudo-block"></div>
+    </div>
+
+    <div class="how-it-works">
+      <div class="how-title">Como funciona</div>
+      <div class="how-text" id="how-text"></div>
+      <div style="margin-top:0.75rem">
+        <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Estrutura de Dados</div>
+        <div class="ds-badge" id="ds-info">Array (in-place)</div>
+      </div>
+    </div>
+
+    <div id="heap-tree-wrap" class="heap-tree-wrap" style="display:none">
+      <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.4rem">Heap Binário (árvore)</div>
+      <svg id="heap-svg" viewBox="0 0 300 110"></svg>
+    </div>
+
+    <div>
+      <div class="side-section-title">Complexidade</div>
+      <div class="complexity-grid">
+        <div class="complexity-box"><div class="complexity-case">Melhor</div><div class="complexity-val text-accent" id="cx-best"></div><div class="complexity-why" id="cx-best-why"></div></div>
+        <div class="complexity-box"><div class="complexity-case">Médio</div><div class="complexity-val text-gold"   id="cx-avg"></div><div class="complexity-why"  id="cx-avg-why"></div></div>
+        <div class="complexity-box"><div class="complexity-case">Pior</div><div class="complexity-val" style="color:var(--accent-red)"   id="cx-worst"></div><div class="complexity-why" id="cx-worst-why"></div></div>
+        <div class="complexity-box"><div class="complexity-case">Espaço</div><div class="complexity-val" style="color:var(--accent-green)" id="cx-space"></div><div class="complexity-why" id="cx-space-why"></div></div>
+      </div>
+    </div>
+
+    <div class="compare-btn-wrap">
+      <button class="btn-compare-all" id="btn-compare-all">↔ Comparar Todos</button>
+      <div class="compare-hint">Rode os 6 algoritmos sobre o mesmo dataset</div>
+    </div>
+  </aside>
+
+</div>
+</div>
+
+<!-- ══════════════════════════════════════════════════
+     COMPARE VIEW
+══════════════════════════════════════════════════ -->
+<div id="compare-view" class="compare-view">
+
+  <!-- Header -->
+  <div class="compare-header">
+    <div class="compare-title">Comparar <span>Algoritmos</span></div>
+    <button class="btn btn-secondary" onclick="showMainView()">← Voltar</button>
+  </div>
+
+  <!-- Controls row -->
+  <div style="display:flex;align-items:center;gap:1.25rem;flex-wrap:wrap;background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:0.9rem 1.25rem">
+
+    <!-- Field selector -->
+    <div style="display:flex;flex-direction:column;gap:0.3rem">
+      <label class="control-label">API / Fonte</label>
+      <select id="cmp-field" class="search-input" style="min-width:220px" onchange="onCmpChange()">
+        <option value="gdp">Banco Mundial — PIB</option>
+        <option value="lifeExp">Banco Mundial — Expectativa de Vida</option>
+        <option value="population">Banco Mundial — População</option>
+        <option value="gdpPerCapita">Banco Mundial — PIB per Capita</option>
+      </select>
+    </div>
+
+    <!-- Sample size -->
+    <div style="display:flex;flex-direction:column;gap:0.3rem">
+      <label class="control-label">Tamanho da Amostra</label>
+      <div style="display:flex;gap:0.4rem">
+        <button class="btn-sample cmp-size" data-n="10"  onclick="setCmpSize(10,this)">10</button>
+        <button class="btn-sample cmp-size active" data-n="16" onclick="setCmpSize(16,this)">16</button>
+        <button class="btn-sample cmp-size" data-n="25"  onclick="setCmpSize(25,this)">25</button>
+        <button class="btn-sample cmp-size" data-n="50"  onclick="setCmpSize(50,this)">50</button>
+        <button class="btn-sample cmp-size" data-n="100" onclick="setCmpSize(100,this)">100</button>
+      </div>
+    </div>
+
+    <!-- Algoritmos toggle -->
+    <div style="display:flex;flex-direction:column;gap:0.3rem;flex:1;min-width:280px">
+      <label class="control-label">Algoritmos (selecione quais comparar)</label>
+      <div style="display:flex;gap:0.4rem;flex-wrap:wrap" id="cmp-algo-btns">
+        <button class="btn-sample cmp-algo active" data-algo="bubble"    onclick="toggleCmpAlgo(this)">Bubble</button>
+        <button class="btn-sample cmp-algo active" data-algo="selection" onclick="toggleCmpAlgo(this)">Selection</button>
+        <button class="btn-sample cmp-algo active" data-algo="insertion" onclick="toggleCmpAlgo(this)">Insertion</button>
+        <button class="btn-sample cmp-algo active" data-algo="merge"     onclick="toggleCmpAlgo(this)">Merge</button>
+        <button class="btn-sample cmp-algo active" data-algo="quick"     onclick="toggleCmpAlgo(this)">Quick</button>
+        <button class="btn-sample cmp-algo active" data-algo="heap"      onclick="toggleCmpAlgo(this)">Heap</button>
+      </div>
+    </div>
+
+    <div style="display:flex;align-items:flex-end;gap:0.75rem">
+      <button class="btn btn-primary" onclick="runCompareNow()" style="white-space:nowrap">
+        ▶ Comparar Agora
+      </button>
+      <span id="compare-loading" style="display:none;font-family:var(--font-mono);font-size:0.72rem;color:var(--accent-blue)">⏳</span>
+    </div>
+  </div>
+
+  <!-- Metric selector -->
+  <div style="display:flex;align-items:center;gap:0.75rem;flex-wrap:wrap">
+    <span class="control-label" style="margin:0">Visualizar gráfico por:</span>
+    <div style="display:flex;gap:0.4rem">
+      <button class="btn-sample active" id="cmp-metric-cmp"   onclick="setCmpMetric('comparisons',this)">Comparações</button>
+      <button class="btn-sample"        id="cmp-metric-swaps" onclick="setCmpMetric('swaps',this)">Trocas</button>
+      <button class="btn-sample"        id="cmp-metric-time"  onclick="setCmpMetric('time_ms',this)">Tempo (ms)</button>
+    </div>
+    <span style="font-family:var(--font-mono);font-size:0.68rem;color:var(--text-muted)">
+      — gráfico atualiza automaticamente
+    </span>
+  </div>
+
+  <!-- SVG Line Chart -->
+  <div style="background:var(--bg-card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem;flex-wrap:wrap;gap:0.5rem">
+      <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em">
+        Gráfico de Linhas — Crescimento por Tamanho de Amostra
+      </div>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap" id="cmp-chart-legend"></div>
+    </div>
+    <svg id="cmp-line-chart" style="width:100%;height:260px;display:block" viewBox="0 0 700 240" preserveAspectRatio="xMidYMid meet">
+      <text x="350" y="120" text-anchor="middle" fill="#475569" font-size="13" font-family="monospace">Clique em "Comparar Agora" para gerar</text>
+    </svg>
+  </div>
+
+  <!-- Table -->
+  <div style="overflow-x:auto">
+    <table class="compare-table">
+      <thead><tr>
+        <th>Algoritmo</th><th>Comparações</th><th>Trocas / Mov.</th>
+        <th>Tempo (ms)</th><th>Melhor caso</th><th>Caso médio</th><th>Pior caso</th>
+      </tr></thead>
+      <tbody id="compare-tbody">
+        <tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Clique em "Comparar Agora" para executar</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Bar chart (original) -->
+  <div class="compare-bar-chart">
+    <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:0.5rem">
+      Gráfico de Barras Comparativo
+    </div>
+    <div id="compare-chart"></div>
+  </div>
+
+</div>
+
+
+<!-- ══════════════════════════════════════════════════
+     SEARCH VIEW
+══════════════════════════════════════════════════ -->
+<div id="search-view">
+
+  <!-- ── SEARCH CONTROLS ── -->
+  <div class="search-controls">
+
+    <div class="search-input-group">
+      <label class="control-label">API / Fonte</label>
+      <select id="search-field-select">
+        <option value="gdp">Banco Mundial — PIB (US$ bilhões)</option>
+        <option value="lifeExp">Banco Mundial — Expectativa de Vida</option>
+        <option value="population">Banco Mundial — População</option>
+        <option value="gdpPerCapita">Banco Mundial — PIB per Capita</option>
+      </select>
+    </div>
+
+    <div class="search-input-group">
+      <label class="control-label">Tipo de Busca</label>
+      <select id="search-type-select">
+        <option value="exact">Busca Exata por Valor</option>
+        <option value="substring">Busca por Substring (nome)</option>
+      </select>
+    </div>
+
+    <div class="search-input-group" style="grid-column:1/-1">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:0.75rem">
+
+        <!-- Algo buttons -->
+        <div style="display:flex;gap:0.5rem;align-items:center">
+          <span class="control-label" style="margin:0">Algoritmo:</span>
+          <button class="btn-algo active" id="sbtn-linear">Busca Linear</button>
+          <div class="algo-tooltip" id="binary-tooltip">
+            <button class="btn-algo" id="sbtn-binary">Busca Binária</button>
+            <div class="tooltip-text">Requer array ordenado. Use "Ordenar Primeiro" antes de ativar.</div>
+          </div>
+        </div>
+
+        <!-- Sorted status + sort button -->
+        <div style="display:flex;align-items:center;gap:0.75rem">
+          <div class="sorted-notice warning" id="sorted-notice">↕ Array na ordem original (não ordenado)</div>
+          <button class="btn btn-secondary" id="sbtn-sort-first" style="white-space:nowrap">⚡ Ordenar Primeiro</button>
+        </div>
+
+        <!-- Sample sizes -->
+        <div style="display:flex;gap:0.4rem;align-items:center">
+          <span class="control-label" style="margin:0">n:</span>
+          <button class="btn-sample sbtn-sample" data-n="10">10</button>
+          <button class="btn-sample sbtn-sample active" data-n="16">16</button>
+          <button class="btn-sample sbtn-sample" data-n="25">25</button>
+          <button class="btn-sample sbtn-sample" data-n="50">50</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Warning: binary needs sorted -->
+  <div id="sorted-warning" class="sorted-notice warning hidden"
+       style="font-size:0.75rem;padding:0.5rem 1rem">
+    ⚠️ Busca Binária requer array ordenado. Clique em "Ordenar Primeiro" antes de executar.
+  </div>
+
+  <!-- ── MAIN SEARCH LAYOUT ── -->
+  <div class="search-container">
+
+    <!-- LEFT: Visualization -->
+    <div style="display:flex;flex-direction:column;gap:1rem">
+
+      <!-- TARGET INPUT -->
+      <div style="display:flex;gap:0.75rem;align-items:flex-end;flex-wrap:wrap">
+        <div class="search-input-group" style="flex:1;min-width:180px">
+          <label class="control-label" id="search-query-label">País a buscar</label>
+          <div id="country-select-wrap">
+            <select id="country-select" class="search-input"></select>
+          </div>
+          <input type="text" id="search-query-input" class="search-input"
+                 placeholder='ex: "United" ou "Bra"' style="display:none">
+        </div>
+        <button class="btn btn-primary" id="sbtn-execute" style="padding:0.52rem 1.4rem">
+          🔍 Executar Busca
+        </button>
+        <button class="btn btn-secondary" id="sbtn-compare-both" style="padding:0.52rem 1rem;white-space:nowrap"
+                title="Roda Linear e Binária e mostra quantas comparações cada um faz">
+          ⚡ Comparar os dois
+        </button>
+      </div>
+      <!-- Comparison counter -->
+      <div class="cmp-counter-box" id="cmp-counter" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text-muted)">
+        Clique em "⚡ Comparar os dois" para ver a diferença empírica de comparações
+      </div>
+
+      <!-- VIZ CARD -->
+      <div class="search-viz-card">
+        <div class="search-viz-header">
+          <div class="search-viz-title" id="search-viz-title">Busca <span>Linear</span></div>
+          <div class="search-stats">
+            <div class="stat"><span class="stat-value" id="sstat-comparisons">0</span><span class="stat-label">Comparações</span></div>
+            <div class="stat"><span class="stat-value" id="sstat-found">0</span><span class="stat-label">Encontrados</span></div>
+            <div class="stat"><span class="stat-value" id="sstat-elapsed">0.00s</span><span class="stat-label">Tempo</span></div>
+            <div class="stat"><span class="stat-value" id="sstat-steps">0/0</span><span class="stat-label">Passos</span></div>
+          </div>
+        </div>
+
+        <!-- Bars -->
+        <div id="search-bar-container"></div>
+
+        <!-- Narration -->
+        <div class="search-narration" id="search-narration">
+          Configure a busca acima e clique em "Executar Busca"
+        </div>
+
+        <!-- Found banner -->
+        <div class="sorted-banner" id="search-sorted-banner">✓ Resultado encontrado!</div>
+
+        <!-- Legend -->
+        <div class="search-legend">
+          <span class="search-legend-item"><span class="search-legend-dot" style="background:var(--accent-gold)"></span>Verificando</span>
+          <span class="search-legend-item"><span class="search-legend-dot" style="background:var(--accent-green)"></span>Encontrado</span>
+          <span class="search-legend-item"><span class="search-legend-dot" style="background:#8b5cf6"></span>Meio (binária)</span>
+          <span class="search-legend-item"><span class="search-legend-dot" style="background:#1e4a6e"></span>Intervalo ativo</span>
+          <span class="search-legend-item"><span class="search-legend-dot" style="background:#1e2a3a;opacity:0.5"></span>Descartado</span>
+        </div>
+
+        <!-- Playback -->
+        <div class="search-playback">
+          <button class="btn btn-primary"   id="sbtn-play"  disabled>▶ Play</button>
+          <button class="btn btn-secondary" id="sbtn-pause" disabled>⏸ Pause</button>
+          <button class="btn btn-secondary" id="sbtn-step"  disabled>⇥ Step</button>
+          <button class="btn btn-danger"    id="sbtn-reset">↺ Reset</button>
+          <div class="speed-group">
+            <span class="speed-label">Velocidade</span>
+            <input type="range" id="search-speed-slider" min="30" max="1200" value="150" step="20">
+            <span class="speed-value" id="search-speed-val">150ms</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Results -->
+      <div class="search-results" id="search-results-area"></div>
+
+      <!-- ── COMPARE GROWTH CHART ── -->
+      <div class="search-compare-section">
+        <div class="compare-section-title">📊 Crescimento de Comparações: Linear vs Binária</div>
+        <div class="compare-section-sub">Mostra empiricamente como O(n) cresce vs O(log n) com o aumento de n</div>
+        <div class="chart-size-btns">
+          <button class="btn-sample search-size-btn active" data-n="10">10</button>
+          <button class="btn-sample search-size-btn active" data-n="50">50</button>
+          <button class="btn-sample search-size-btn active" data-n="100">100</button>
+          <button class="btn-sample search-size-btn active" data-n="500">500</button>
+          <button class="btn btn-primary" id="sbtn-run-compare" style="font-size:0.78rem;padding:0.35rem 0.9rem">📊 Gerar Gráfico</button>
+        </div>
+        <div style="font-size:0.68rem;color:var(--text-muted);font-family:var(--font-mono);margin-bottom:0.5rem">
+          Selecione os tamanhos acima (vários) e clique em Gerar Gráfico
+        </div>
+        <svg id="growth-chart" viewBox="0 0 500 200" preserveAspectRatio="xMidYMid meet"></svg>
+        <div class="chart-legend">
+          <div class="chart-legend-item">
+            <div class="chart-legend-line" style="background:var(--accent-red)"></div>
+            Busca Linear — O(n)
+          </div>
+          <div class="chart-legend-item">
+            <div class="chart-legend-line" style="background:var(--accent-cyan)"></div>
+            Busca Binária — O(log n)
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /left -->
+
+    <!-- RIGHT: Side panel -->
+    <div class="search-side">
+
+      <!-- Pseudocode -->
+      <div>
+        <div class="side-section-title">Pseudo<span>código</span></div>
+        <div class="pseudo-block" id="search-pseudo-block"></div>
+      </div>
+
+      <!-- How it works -->
+      <div class="how-it-works">
+        <div class="how-title">Como funciona</div>
+        <div class="how-text" id="search-how-text"></div>
+        <div style="margin-top:0.75rem">
+          <div style="font-family:var(--font-mono);font-size:0.6rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:0.3rem">Estrutura de Dados</div>
+          <div class="ds-badge" id="search-ds-info">Array</div>
+        </div>
+      </div>
+
+      <!-- Complexity -->
+      <div>
+        <div class="side-section-title">Complexidade</div>
+        <div class="complexity-grid">
+          <div class="complexity-box"><div class="complexity-case">Melhor</div><div class="complexity-val text-accent" id="scx-best"></div><div class="complexity-why" id="scx-best-why"></div></div>
+          <div class="complexity-box"><div class="complexity-case">Médio</div><div class="complexity-val text-gold"   id="scx-avg"></div><div class="complexity-why"  id="scx-avg-why"></div></div>
+          <div class="complexity-box"><div class="complexity-case">Pior</div><div class="complexity-val" style="color:var(--accent-red)"   id="scx-worst"></div><div class="complexity-why" id="scx-worst-why"></div></div>
+          <div class="complexity-box"><div class="complexity-case">Espaço</div><div class="complexity-val" style="color:var(--accent-green)" id="scx-space"></div><div class="complexity-why" id="scx-space-why"></div></div>
+        </div>
+        <div style="margin-top:0.75rem;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius);padding:0.75rem">
+          <div style="font-size:0.68rem;font-weight:600;color:var(--accent-gold);margin-bottom:0.4rem">Relação Ordenação ↔ Busca</div>
+          <div style="font-size:0.72rem;color:var(--text-secondary);line-height:1.6">
+            Busca Binária exige array ordenado como pré-condição.<br>
+            O custo de ordenar (O(n log n)) vale a pena quando você faz <strong style="color:var(--text-primary)">múltiplas buscas</strong> no mesmo conjunto.
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /side -->
+  </div><!-- /search-container -->
+
+</div><!-- /search-view -->
+
+
+<!-- ── ABOUT ── -->
+<section id="about" style="padding:2rem;border-top:1px solid var(--border);background:var(--bg-secondary)">
+  <div style="max-width:800px;margin:0 auto">
+    <div style="font-family:var(--font-mono);font-size:0.65rem;color:var(--text-muted);text-transform:uppercase;letter-spacing:0.12em;margin-bottom:0.5rem">+ Aprender</div>
+    <h2 style="font-family:var(--font-display);font-size:1.8rem;font-weight:700;margin-bottom:1rem">Por que algoritmos de ordenação importam?</h2>
+    <div class="about-grid">
+      <div class="about-card"><div class="about-icon">⚡</div><div class="about-card-title">Performance Real</div><div class="about-card-text">A diferença entre O(n²) e O(n log n) é enorme. Para 1 milhão de elementos, Bubble Sort faz 10¹² operações enquanto Merge Sort faz apenas ~20 milhões.</div></div>
+      <div class="about-card"><div class="about-icon">🐍</div><div class="about-card-title">Backend Python</div><div class="about-card-text">Todos os 6 algoritmos são implementados em Python puro com geradores (yield). O Flask calcula os passos e envia ao frontend via API REST.</div></div>
+      <div class="about-card"><div class="about-icon">🌍</div><div class="about-card-title">Dados do Mundo Real</div><div class="about-card-text">Dados reais do Banco Mundial (ONU) — PIB, expectativa de vida, população e PIB per capita — tornam a aprendizagem concreta e significativa.</div></div>
+    </div>
+  </div>
+</section>
+
+<script src="/features/main.js"></script>
+<script src="/features/search.js"></script>
+<script>
+// ── CENTRAL VIEW SWITCHER ────────────────────────────
+const VIEWS = ['main-view', 'compare-view', 'search-view'];
+const TABS  = ['tab-main', 'tab-compare', 'tab-search'];
+
+function switchView(activeView, activeTab) {
+  VIEWS.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (id === activeView) {
+      el.style.display = (id === 'compare-view') ? 'flex' : 
+                         (id === 'search-view')  ? 'flex' : 'block';
+      if (id === 'search-view') el.style.flexDirection = 'column';
+    } else {
+      el.style.display = 'none';
+      if (id === 'compare-view') el.classList.remove('active');
+    }
+  });
+  TABS.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('active', id === activeTab);
+  });
+}
+
+// Override showMainView from main.js
+function showMainView() {
+  switchView('main-view', 'tab-main');
+}
+
+// Override showCompareView from main.js
+function showCompareView() {
+  switchView('compare-view', 'tab-compare');
+  document.getElementById('compare-view')?.classList.add('active');
+}
+
+function showSearchView() {
+  switchView('search-view', 'tab-search');
+  // Sync field selector
+  const sf = document.getElementById('search-field-select');
+  const mf = document.getElementById('field-select');
+  if (sf && mf) sf.value = mf.value;
+  // Rebuild country selector
+  if (typeof buildCountrySelector === 'function') buildCountrySelector();
+}
+
+// runCompare is defined in main.js — just show the view here
+
+document.addEventListener('DOMContentLoaded', () => {
+  searchInit();
+  // Chart size buttons: multi-select toggle
+  document.querySelectorAll('.search-size-btn').forEach(btn => {
+    btn.addEventListener('click', () => btn.classList.toggle('active'));
+  });
+});
+</script>
+</body>
+</html>
